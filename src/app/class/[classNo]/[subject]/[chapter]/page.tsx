@@ -29,6 +29,9 @@ import { NotesSection } from "@/components/notes-section";
 import { ObjectiveQuiz } from "@/components/objective-quiz";
 import { SubjectivePractice } from "@/components/subjective-practice";
 import { ChapterTabs } from "@/components/chapter-tabs";
+import { AiTutorPanel } from "@/components/ai-tutor-panel";
+import { AiQuizGenerator } from "@/components/ai-quiz-generator";
+import { AiNotesSummary } from "@/components/ai-notes-summary";
 
 export const dynamic = "force-dynamic";
 
@@ -120,6 +123,13 @@ export default async function ChapterPage({
         <div>
           {tab === "learn" && (
             <div className="space-y-8">
+              <AiTutorPanel
+                classNo={cn}
+                subject={subjectName(subject)}
+                num={ch.num}
+                title={ch.title}
+                summary={typeof staticRow?.summary === "string" ? staticRow.summary : undefined}
+              />
               <section>
                 <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold text-navy-900">
                   <MonitorPlay className="h-5 w-5 text-saffron-600" /> Faculty Video Lectures
@@ -165,34 +175,52 @@ export default async function ChapterPage({
                   initial={notesList}
                   isFaculty={user.role === "faculty"}
                 />
+                <div className="mt-4">
+                  <AiNotesSummary
+                    chapterId={ch.id}
+                    chapterTitle={ch.title}
+                    classNo={cn}
+                    subject={subjectName(subject)}
+                  />
+                </div>
               </section>
             </div>
           )}
 
-          {tab === "objective" &&
-            (mcqs.length > 0 ? (
-              <ObjectiveQuiz
-                chapterId={ch.id}
-                chapterTitle={`${subjectName(subject)} · ${ch.title}`}
-                pyqPct={pyqPct}
-                questions={mcqs.map((m) => ({
-                  id: m.id,
-                  qtext: m.qtext,
-                  options: m.options ?? [],
-                  correctIndex: m.correctIndex,
-                  explanation: m.explanation,
-                  isPyq: m.isPyq,
-                  pyqTag: m.pyqTag,
-                }))}
-                best={best ? { score: best.score, total: best.total } : null}
+          {tab === "objective" && (
+            <div className="space-y-6">
+              <AiQuizGenerator
+                classNo={cn}
+                subject={subjectName(subject)}
+                num={ch.num}
+                title={ch.title}
+                summary={typeof staticRow?.summary === "string" ? staticRow.summary : undefined}
               />
-            ) : (
-              <EmptyState
-                icon={ListChecks}
-                title="Objective test not yet uploaded"
-                text="The 20-MCQ assessment bank for this chapter is being prepared by faculty with PYQ annotations."
-              />
-            ))}
+              {mcqs.length > 0 ? (
+                <ObjectiveQuiz
+                  chapterId={ch.id}
+                  chapterTitle={`${subjectName(subject)} · ${ch.title}`}
+                  pyqPct={pyqPct}
+                  questions={mcqs.map((m) => ({
+                    id: m.id,
+                    qtext: m.qtext,
+                    options: m.options ?? [],
+                    correctIndex: m.correctIndex,
+                    explanation: m.explanation,
+                    isPyq: m.isPyq,
+                    pyqTag: m.pyqTag,
+                  }))}
+                  best={best ? { score: best.score, total: best.total } : null}
+                />
+              ) : (
+                <EmptyState
+                  icon={ListChecks}
+                  title="Objective test not yet uploaded"
+                  text="The 20-MCQ assessment bank for this chapter is being prepared by faculty with PYQ annotations."
+                />
+              )}
+            </div>
+          )}
 
           {tab === "subjective" &&
             (subj.length > 0 ? (
