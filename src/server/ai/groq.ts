@@ -11,8 +11,15 @@
  */
 
 export const GROQ_API_KEY = process.env.GROQ_API_KEY ?? "";
-export const GROQ_MODEL =
-  process.env.GROQ_MODEL ?? "llama-3.1-8b-instant";
+export const GROQ_MODEL = process.env.GROQ_MODEL ?? "openai/gpt-oss-20b";
+
+const DEFAULT_FALLBACK_MODELS = [
+  "openai/gpt-oss-20b",
+  "qwen/qwen3-32b",
+  "meta-llama/llama-4-scout-17b-16e-instruct",
+  "meta-llama/llama-4-maverick-17b-128e-instruct",
+  "deepseek-r1-distill-llama-70b",
+];
 
 export type GroqMessage = {
   role: "user" | "model" | "assistant" | "system";
@@ -50,6 +57,17 @@ export function isAiConfigured(): boolean {
   return Boolean(GROQ_API_KEY && GROQ_API_KEY.trim().length > 0);
 }
 
+function configuredModelCandidates() {
+  const extraFallbacks = (process.env.GROQ_FALLBACK_MODELS ?? "")
+    .split(",")
+    .map((model) => model.trim())
+    .filter(Boolean);
+
+  return Array.from(
+    new Set([GROQ_MODEL, ...extraFallbacks, ...DEFAULT_FALLBACK_MODELS]),
+  );
+}
+
 function toGroqMessages(req: GroqChatRequest) {
   const messages: { role: "system" | "user" | "assistant"; content: string }[] = [];
 
@@ -84,20 +102,38 @@ function toGroqMessages(req: GroqChatRequest) {
   return messages;
 }
 
-/**
- * Calls Groq's OpenAI-compatible chat completions endpoint.
- * Throws GroqError on any non-2xx response.
- */
-export async function groqChat(req: GroqChatRequest): Promise<GroqChatResponse> {
-  if (!isAiConfigured()) {
-    throw new GroqError(
-      "AI features are not configured on the server. Set GROQ_API_KEY in your .env to enable them.",
-      503,
-    );
-  }
+function shouldTryNextModel(status: number, detail: string) {
+  const lowerDetail = detail.toLowerCase();
+  return (
+    [400, 403, 404].includes(status) &&
+    (lowerDetail.includes("model") || lowerDetail.includes("access"))
+  );
+}
 
+async function fetchAvailableModelIds(): Promise<string[]> {
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/models", {
+      headers: { Authorization: `Bearer ${GROQ_API_KEY}` },
+    });
+
+    if (!res.ok) return [];
+
+    const data = (await res.json()) as { data?: { id?: string }[] };
+    return (data.data ?? [])
+      .map((model) => model.id)
+      .filter((id): id is string => Boolean(id))
+      .filter((id) => !/(whisper|guard|tts|audio|vision)/i.test(id));
+  } catch {
+    return [];
+  }
+}
+
+async function postChatCompletion(
+  req: GroqChatRequest,
+  model: string,
+): Promise<GroqChatResponse> {
   const body = {
-    model: GROQ_MODEL,
+    model,
     messages: toGroqMessages(req),
     temperature: req.temperature ?? 0.6,
     max_tokens: req.maxOutputTokens ?? 1024,
@@ -128,10 +164,7 @@ export async function groqChat(req: GroqChatRequest): Promise<GroqChatResponse> 
     } catch {
       // ignore — we'll just use the status text
     }
-    throw new GroqError(
-      detail || `Groq API returned HTTP ${res.status}`,
-      res.status,
-    );
+    throw new GroqError(detail || `Groq API returned HTTP ${res.status}`, res.status);
   }
 
   const data = (await res.json()) as {
@@ -154,7 +187,7 @@ export async function groqChat(req: GroqChatRequest): Promise<GroqChatResponse> 
 
   return {
     text,
-    model: data.model ?? GROQ_MODEL,
+    model: data.model ?? model,
     usage: data.usage
       ? {
           promptTokens: data.usage.prompt_tokens,
@@ -163,6 +196,54 @@ export async function groqChat(req: GroqChatRequest): Promise<GroqChatResponse> 
         }
       : undefined,
   };
+}
+
+/**
+ * Calls Groq's OpenAI-compatible chat completions endpoint.
+ * Throws GroqError on any non-2xx response.
+ */
+export async function groqChat(req: GroqChatRequest): Promise<GroqChatResponse> {
+  if (!isAiConfigured()) {
+    throw new GroqError(
+      "AI features are not configured on the server. Set GROQ_API_KEY in your .env to enable them.",
+      503,
+    );
+  }
+
+  const triedModels = new Set<string>();
+  let lastModelError: GroqError | null = null;
+
+  for (const model of configuredModelCandidates()) {
+    triedModels.add(model);
+    try {
+      return await postChatCompletion(req, model);
+    } catch (err) {
+      if (!(err instanceof GroqError) || !shouldTryNextModel(err.status, err.message)) {
+        throw err;
+      }
+      lastModelError = err;
+    }
+  }
+
+  for (const model of await fetchAvailableModelIds()) {
+    if (triedModels.has(model)) continue;
+    try {
+      return await postChatCompletion(req, model);
+    } catch (err) {
+      if (!(err instanceof GroqError) || !shouldTryNextModel(err.status, err.message)) {
+        throw err;
+      }
+      lastModelError = err;
+    }
+  }
+
+  throw (
+    lastModelError ??
+    new GroqError(
+      "No accessible Groq chat model was found for this API key. Set GROQ_MODEL to a model listed in your Groq console.",
+      502,
+    )
+  );
 }
 
 /**
