@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   GraduationCap,
   ShieldCheck,
@@ -14,6 +14,7 @@ import {
   Lock,
   Mail,
   AlertCircle,
+  Bot,
 } from "lucide-react";
 import { Wordmark } from "@/components/ui";
 
@@ -56,12 +57,34 @@ const DEMO_ACCOUNTS = [
 ];
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginPageInner />
+    </Suspense>
+  );
+}
+
+function LoginPageInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [role, setRole] = useState<"student" | "faculty">("student");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Pre-fill from query string (used by the landing page quick-login tiles)
+  useEffect(() => {
+    const r = searchParams.get("role");
+    const e = searchParams.get("email");
+    if (r === "faculty" || r === "student") setRole(r);
+    if (e) {
+      setEmail(e);
+      // auto-fill the demo password for the known demo accounts
+      const isDemo = DEMO_ACCOUNTS.some((a) => a.email === e);
+      if (isDemo) setPassword("demo123");
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,23 +112,45 @@ export default function LoginPage() {
     }
   };
 
-  const quickLogin = (em: string, pw: string) => {
+  const quickLogin = async (em: string, pw: string) => {
     setEmail(em);
     setPassword(pw);
     setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: em, password: pw }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error ?? "Login failed. Please check your credentials.");
+      }
+      router.push("/home");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
       <div className="mx-auto max-w-md text-center">
-        <div className="inline-flex justify-center">
+        <Link href="/" className="inline-flex justify-center">
           <Wordmark />
-        </div>
+        </Link>
         <h1 className="mt-4 text-2xl font-extrabold text-navy-900 sm:text-3xl">
           Sign In to Pragyan (प्रज्ञान)
         </h1>
         <p className="mt-1.5 text-sm text-slate-600">
           Open Digital Learning &amp; Assessment Portal (SIH Edition)
+        </p>
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-saffron-300 bg-saffron-50 px-3 py-1 text-[11.5px] font-extrabold text-saffron-700">
+          <Bot className="h-3.5 w-3.5" />
+          New · AI tutor in the bottom-right of every page
         </p>
       </div>
 
@@ -250,7 +295,8 @@ export default function LoginPage() {
               Pre-Seeded Demo Accounts
             </h3>
             <p className="mt-1 text-xs text-slate-600">
-              Click any persona below to pre-fill credentials (password: <code className="font-bold">demo123</code>):
+              <span className="font-bold text-navy-900">Click any persona to sign in instantly</span>{" "}
+              (password: <code className="font-bold">demo123</code>).
             </p>
 
             <div className="mt-3 space-y-2">
@@ -259,14 +305,16 @@ export default function LoginPage() {
                   key={acc.email}
                   type="button"
                   onClick={() => quickLogin(acc.email, acc.pw)}
-                  className="w-full text-left rounded-lg border border-line bg-white p-2.5 transition hover:border-navy-400 hover:shadow-xs"
+                  disabled={loading}
+                  className="group w-full text-left rounded-lg border border-line bg-white p-2.5 transition hover:border-navy-400 hover:shadow-xs disabled:opacity-60"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[13px] font-bold text-navy-900">
                       {acc.label}
                     </span>
-                    <span className="rounded-xs bg-navy-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-navy-700">
+                    <span className="inline-flex items-center gap-1 rounded-xs bg-navy-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-navy-700">
                       {acc.role}
+                      <ArrowRight className="h-2.5 w-2.5 opacity-0 transition group-hover:opacity-100" />
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">{acc.desc}</p>

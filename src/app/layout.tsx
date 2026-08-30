@@ -5,6 +5,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/header";
 import { SiteFooter } from "@/components/footer";
 import { LanguageProvider } from "@/context/language-context";
+import { AiChatbot } from "@/components/ai-chatbot";
 
 /**
  * Self-hosted fonts (via @fontsource) instead of next/font/google: the portal
@@ -116,6 +117,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             {children}
           </main>
           <SiteFooter />
+          {/* Global AI Tutor floating widget — visible on every page */}
+          <AiChatbot />
         </LanguageProvider>
       </body>
     </html>
