@@ -94,36 +94,23 @@ async function createDbInstances(): Promise<DbInstances> {
       fs.writeFileSync(DB_PATH, Buffer.from(data));
     } catch (e) {
       console.error("[db] failed to persist database:", e);
+    } finally {
+      dirty = false;
+      flushTimer = null;
     }
+  }
+
+  function markDirty() {
+    dirty = true;
+    if (!flushTimer) flushTimer = setTimeout(saveNow, 20);
   }
 
   const origPrepare = sqlite.prepare.bind(sqlite);
   sqlite.prepare = function (this: SqlJsDatabase, sql: string, params?: unknown) {
-    const isWrite = typeof sql === "string" && isWriteSql(sql);
-    const stmt = origPrepare(sql, params as never);
-    if (!isWrite) return stmt;
-
-    const origStep = stmt.step.bind(stmt);
-    stmt.step = function () {
-      const r = origStep();
-      saveNow();
-      return r;
-    };
-
-    const origRunStmt = stmt.run.bind(stmt);
-    stmt.run = function (values?: unknown) {
-      origRunStmt(values as never);
-      saveNow();
-    };
-
-    const origGet = stmt.get.bind(stmt);
-    stmt.get = function (p?: unknown) {
-      const r = origGet(p as never);
-      saveNow();
-      return r;
-    };
-
-    return stmt;
+    if (typeof sql === "string" && isWriteSql(sql)) {
+      markDirty();
+    }
+    return origPrepare(sql, params as never);
   } as typeof sqlite.prepare;
 
   const origRun = sqlite.run.bind(sqlite);
@@ -134,18 +121,18 @@ async function createDbInstances(): Promise<DbInstances> {
   ): SqlJsDatabase {
     if (typeof sqlOrValues === "string") {
       const res = origRun(sqlOrValues, params as never);
-      if (isWriteSql(sqlOrValues)) saveNow();
+      if (isWriteSql(sqlOrValues)) markDirty();
       return res;
     }
     const res = origRun(sqlOrValues as never, params as never);
-    saveNow();
+    markDirty();
     return res;
   } as typeof sqlite.run;
 
   const origExec = sqlite.exec.bind(sqlite);
   sqlite.exec = function (this: SqlJsDatabase, sql: string, params?: unknown) {
     const res = origExec(sql, params as never);
-    if (isWriteSql(sql)) saveNow();
+    if (isWriteSql(sql)) markDirty();
     return res;
   } as typeof sqlite.exec;
 

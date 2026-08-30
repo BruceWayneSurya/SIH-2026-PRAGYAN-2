@@ -75,14 +75,21 @@ export function NotesSection({ chapterId, initial, isFaculty }: Props) {
 
   const verify = async (id: number, verified: boolean) => {
     setVerifying(id);
+    setUploadErr(null);
     try {
       const res = await fetch(`/api/notes/${id}/verify`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ verified }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Verify failed");
+      const text = await res.text();
+      let data: any = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        data = { error: text || "Invalid server response" };
+      }
+      if (!res.ok) throw new Error(data.error ?? `Verify failed (${res.status})`);
       setItems((prev) =>
         resort(
           prev.map((n) =>
@@ -98,6 +105,8 @@ export function NotesSection({ chapterId, initial, isFaculty }: Props) {
         ),
       );
       router.refresh();
+    } catch (e) {
+      setUploadErr(e instanceof Error ? e.message : "Could not update verification.");
     } finally {
       setVerifying(null);
     }
