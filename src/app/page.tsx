@@ -317,7 +317,7 @@ export default async function LandingPage() {
           <SectionHeader
             eyebrow="New · AI-powered learning"
             title="A built-in AI tutor, quiz generator, and notes assistant"
-            subtitle="Powered by Google Gemini (server-side, with the key kept safely on the server). Works in the bottom-right chat bubble on every page, and as a dedicated tutor inside each chapter."
+            subtitle="Powered by Groq (server-side, with the key kept safely on the server). Works in the bottom-right chat bubble on every page, and as a dedicated tutor inside each chapter."
           />
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {AI_FEATURES.map((f) => (

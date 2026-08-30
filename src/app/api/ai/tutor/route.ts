@@ -1,4 +1,4 @@
-import { geminiChat, GeminiError } from "@/server/ai/gemini";
+import { groqChat, GroqError } from "@/server/ai/groq";
 import { getActiveUser } from "@/server/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +62,7 @@ Rules:
 - Do NOT give medical, legal, or unsafe advice.`;
 
   try {
-    const result = await geminiChat({
+    const result = await groqChat({
       system,
       messages: [{ role: "user", parts: [{ text: question }] }],
       temperature: 0.5,
@@ -70,7 +70,7 @@ Rules:
     });
     return Response.json({ reply: result.text, model: result.model });
   } catch (err) {
-    if (err instanceof GeminiError) {
+    if (err instanceof GroqError) {
       return Response.json({ error: err.message }, { status: err.status });
     }
     return Response.json(

@@ -1,4 +1,4 @@
-import { geminiPrompt, GeminiError } from "@/server/ai/gemini";
+import { groqPrompt, GroqError } from "@/server/ai/groq";
 import { getActiveUser } from "@/server/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -84,7 +84,7 @@ Return ONLY this JSON shape, no markdown fences, no extra prose:
 }`;
 
   try {
-    const raw = await geminiPrompt(prompt, system, {
+    const raw = await groqPrompt(prompt, system, {
       temperature: 0.7,
       maxOutputTokens: 1500,
     });
@@ -131,7 +131,7 @@ Return ONLY this JSON shape, no markdown fences, no extra prose:
 
     return Response.json({ questions });
   } catch (err) {
-    if (err instanceof GeminiError) {
+    if (err instanceof GroqError) {
       return Response.json({ error: err.message }, { status: err.status });
     }
     return Response.json(

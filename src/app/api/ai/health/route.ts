@@ -1,4 +1,4 @@
-import { isAiConfigured, GEMINI_MODEL } from "@/server/ai/gemini";
+import { isAiConfigured, GROQ_MODEL } from "@/server/ai/groq";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +9,6 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   return Response.json({
     enabled: isAiConfigured(),
-    model: GEMINI_MODEL,
+    model: GROQ_MODEL,
   });
 }

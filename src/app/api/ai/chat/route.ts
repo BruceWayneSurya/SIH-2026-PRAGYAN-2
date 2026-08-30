@@ -1,4 +1,4 @@
-import { geminiChat, GeminiError } from "@/server/ai/gemini";
+import { groqChat, GroqError } from "@/server/ai/groq";
 import { getActiveUser } from "@/server/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  *   }
  *
  * The API key is never sent to the browser; this route forwards the
- * conversation to Gemini server-side.
+ * conversation to Groq server-side.
  */
 export async function POST(req: Request) {
   const user = await getActiveUser();
@@ -65,7 +65,7 @@ Your goals:
 - Keep replies concise (max ~250 words) unless the user asks for a longer explanation.${ctxLine}`;
 
   try {
-    const result = await geminiChat({
+    const result = await groqChat({
       system,
       messages: trimmed.map((m) => ({
         role: m.role,
@@ -84,7 +84,7 @@ Your goals:
         : null,
     });
   } catch (err) {
-    if (err instanceof GeminiError) {
+    if (err instanceof GroqError) {
       return Response.json({ error: err.message }, { status: err.status });
     }
     return Response.json(

@@ -1,4 +1,4 @@
-import { geminiPrompt, GeminiError } from "@/server/ai/gemini";
+import { groqPrompt, GroqError } from "@/server/ai/groq";
 import { getActiveUser } from "@/server/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -57,13 +57,13 @@ export async function POST(req: Request) {
         : `Summarize the following student note in at most ${maxWords} words. Use bullet points, keep the original meaning, and correct only obvious typos.\n\n---\n${text}`;
 
   try {
-    const summary = await geminiPrompt(prompt, system, {
+    const summary = await groqPrompt(prompt, system, {
       temperature: 0.4,
       maxOutputTokens: 600,
     });
     return Response.json({ summary });
   } catch (err) {
-    if (err instanceof GeminiError) {
+    if (err instanceof GroqError) {
       return Response.json({ error: err.message }, { status: err.status });
     }
     return Response.json(
