@@ -12,7 +12,7 @@
 
 export const GROQ_API_KEY = process.env.GROQ_API_KEY ?? "";
 export const GROQ_MODEL =
-  process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile";
+  process.env.GROQ_MODEL ?? "llama-3.1-8b-instant";
 
 export type GroqMessage = {
   role: "user" | "model" | "assistant" | "system";
