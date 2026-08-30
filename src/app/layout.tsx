@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { SiteHeader } from "@/components/header";
 import { SiteFooter } from "@/components/footer";
+import { LanguageProvider } from "@/context/language-context";
 
 /**
  * Self-hosted fonts (via @fontsource) instead of next/font/google: the portal
@@ -103,17 +104,19 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className={`${mukta.variable} ${deva.variable} font-sans antialiased`}>
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-saffron-500 focus:px-4 focus:py-2 focus:font-bold focus:text-navy-950"
-        >
-          Skip to main content
-        </a>
-        <SiteHeader />
-        <main id="main" className="min-h-[calc(100vh-8rem)]">
-          {children}
-        </main>
-        <SiteFooter />
+        <LanguageProvider>
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-saffron-500 focus:px-4 focus:py-2 focus:font-bold focus:text-navy-950"
+          >
+            Skip to main content
+          </a>
+          <SiteHeader />
+          <main id="main" className="min-h-[calc(100vh-8rem)]">
+            {children}
+          </main>
+          <SiteFooter />
+        </LanguageProvider>
       </body>
     </html>
   );

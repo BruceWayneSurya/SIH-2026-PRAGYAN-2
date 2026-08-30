@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Trophy } from "lucide-react";
+import { useLanguage } from "@/context/language-context";
 
 type Q = {
   id: number;
@@ -37,6 +38,7 @@ export function SubjectivePractice({
   chapterTitle: string;
   questions: Q[];
 }) {
+  const { t } = useLanguage();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);

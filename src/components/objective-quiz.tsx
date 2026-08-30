@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { PyqTag } from "./ui";
+import { useLanguage } from "@/context/language-context";
 
 type Q = {
   id: number;
@@ -44,6 +45,7 @@ export function ObjectiveQuiz({
   questions: Q[];
   best: { score: number; total: number } | null;
 }) {
+  const { t } = useLanguage();
   const [phase, setPhase] = useState<"intro" | "test" | "result">("intro");
   const [current, setCurrent] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>(() => questions.map(() => null));
@@ -183,7 +185,7 @@ export function ObjectiveQuiz({
               onClick={() => setConfirmOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-md bg-saffron-500 px-4 py-1.5 text-sm font-extrabold text-navy-950 transition hover:bg-saffron-400"
             >
-              <Send className="h-4 w-4" /> Submit
+              <Send className="h-4 w-4" /> {t("submit_quiz")}
             </button>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Question palette">
@@ -210,7 +212,7 @@ export function ObjectiveQuiz({
         <div className="vsv-enter mt-4 rounded-lg border border-line bg-white p-5 shadow-sm" key={current}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-navy-800 px-2.5 py-1 text-sm font-extrabold text-white">
-              Q{current + 1}
+              {t("question")} {current + 1}
             </span>
             {q.pyqTag && <PyqTag tag={q.pyqTag} />}
           </div>
@@ -252,7 +254,7 @@ export function ObjectiveQuiz({
               disabled={current === 0}
               className="inline-flex items-center gap-1 rounded-md border border-line px-4 py-2 text-sm font-bold text-navy-700 transition hover:border-navy-300 disabled:opacity-40"
             >
-              <ChevronLeft className="h-4 w-4" /> Previous
+              <ChevronLeft className="h-4 w-4" /> {t("prev")}
             </button>
             {current < questions.length - 1 ? (
               <button
@@ -260,7 +262,7 @@ export function ObjectiveQuiz({
                 onClick={() => setCurrent((c) => Math.min(questions.length - 1, c + 1))}
                 className="inline-flex items-center gap-1 rounded-md bg-navy-800 px-4 py-2 text-sm font-bold text-white transition hover:bg-navy-700"
               >
-                Next <ChevronRight className="h-4 w-4" />
+                {t("next")} <ChevronRight className="h-4 w-4" />
               </button>
             ) : (
               <button
@@ -268,7 +270,7 @@ export function ObjectiveQuiz({
                 onClick={() => setConfirmOpen(true)}
                 className="inline-flex items-center gap-1 rounded-md bg-saffron-500 px-4 py-2 text-sm font-extrabold text-navy-950 transition hover:bg-saffron-400"
               >
-                <Send className="h-4 w-4" /> Finish & Submit
+                {t("submit_quiz")} <Send className="h-4 w-4" />
               </button>
             )}
           </div>

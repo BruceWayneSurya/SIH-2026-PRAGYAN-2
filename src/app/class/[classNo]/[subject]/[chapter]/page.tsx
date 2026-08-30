@@ -28,14 +28,9 @@ import { VideoPlayer } from "@/components/video-player";
 import { NotesSection } from "@/components/notes-section";
 import { ObjectiveQuiz } from "@/components/objective-quiz";
 import { SubjectivePractice } from "@/components/subjective-practice";
+import { ChapterTabs } from "@/components/chapter-tabs";
 
 export const dynamic = "force-dynamic";
-
-const TABS = [
-  { id: "learn", label: "1 · Learning Hub", icon: BookOpen },
-  { id: "objective", label: "2 · Objective (20 MCQs)", icon: ListChecks },
-  { id: "subjective", label: "3 · Subjective (2/3/5M)", icon: PenLine },
-] as const;
 
 export default async function ChapterPage({
   params,
@@ -118,23 +113,7 @@ export default async function ChapterPage({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-1 rounded-md bg-navy-50 p-1 sm:grid-cols-3" role="tablist" aria-label="Chapter sub-portals">
-          {TABS.map((t) => (
-            <Link
-              key={t.id}
-              href={`${base}?tab=${t.id}`}
-              role="tab"
-              aria-selected={tab === t.id}
-              className={`flex items-center justify-center gap-2 rounded px-3 py-2.5 text-[14px] font-bold transition ${
-                tab === t.id
-                  ? "bg-navy-800 text-white shadow"
-                  : "text-navy-600 hover:bg-white hover:text-navy-900"
-              }`}
-            >
-              <t.icon className="h-4 w-4" /> {t.label}
-            </Link>
-          ))}
-        </div>
+        <ChapterTabs base={base} activeTab={tab} />
       </header>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">

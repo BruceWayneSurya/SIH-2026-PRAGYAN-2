@@ -3,6 +3,9 @@ import { GraduationCap, UserRound } from "lucide-react";
 import { getActiveUser } from "@/server/auth/session";
 import { DataSaverToggle } from "./data-saver-toggle";
 import { ThemeToggle } from "./theme-toggle";
+import { LanguageToggle } from "./language-toggle";
+import { NavLinks } from "./nav-links";
+import { UserHeaderBadge } from "./user-header-badge";
 import { db } from "@/server/db";
 import { xpEvents } from "@/server/db/schema";
 import { eq, sql } from "drizzle-orm";
@@ -26,56 +29,34 @@ export async function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-saffron-500/70 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b-2 border-saffron-500/70 bg-white/95 backdrop-blur dark:border-saffron-500/40 dark:bg-slate-950/90">
       <div className="tricolor-strip h-1.5 w-full" aria-hidden="true" />
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5">
-        <Link href="/home" className="shrink-0" aria-label="Pragyan home">
-          <Wordmark />
-        </Link>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-x-2 md:gap-x-4 px-3 sm:px-4 py-2 flex-nowrap overflow-x-auto sm:overflow-visible">
+        <div className="flex items-center gap-3 sm:gap-6 shrink-0">
+          <Link href="/home" className="shrink-0" aria-label="Pragyan home">
+            <Wordmark />
+          </Link>
+          <NavLinks />
+        </div>
 
-        <nav aria-label="Primary" className="order-3 flex w-full items-center gap-1 text-[15px] font-semibold sm:order-none sm:w-auto sm:flex-1">
-          {[
-            { href: "/home", label: "Dashboard" },
-            { href: "/leaderboard", label: "Leaderboard" },
-            { href: "/account", label: "My Account" },
-          ].map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="rounded-md px-3 py-1.5 text-navy-700 transition hover:bg-navy-50 hover:text-navy-900"
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-2 sm:ml-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <LanguageToggle />
           <ThemeToggle />
           <DataSaverToggle />
           {user ? (
             <>
               <span
-                className="hidden items-center gap-1.5 rounded-full border border-saffron-200 bg-saffron-50 px-3 py-1 text-sm font-bold text-saffron-700 md:inline-flex"
+                className="hidden items-center gap-1.5 rounded-full border border-saffron-200 bg-saffron-50 px-2.5 py-1 text-xs sm:text-sm font-bold text-saffron-700 lg:inline-flex dark:border-saffron-900/60 dark:bg-saffron-950/50 dark:text-saffron-300"
                 title="Total experience points"
               >
-                <GraduationCap className="h-4 w-4" /> {xp} XP
+                <GraduationCap className="h-3.5 w-3.5" /> {xp} XP
               </span>
-              <Link
-                href="/account"
-                className="inline-flex max-w-[210px] items-center gap-2 rounded-full border border-line bg-white px-3 py-1 transition hover:border-navy-400 hover:shadow-xs"
-                title="View profile and switch accounts"
-              >
-                <UserRound className="h-4 w-4 shrink-0 text-navy-600" />
-                <span className="truncate text-sm font-semibold text-navy-800">{user.name}</span>
-                <span className={`shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ${user.role === "faculty" ? "bg-saffron-600" : "bg-navy-800"}`}>
-                  {user.isGuest ? "Guest" : user.role}
-                </span>
-              </Link>
+              <UserHeaderBadge user={user} />
             </>
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-md bg-navy-800 px-3.5 py-1.5 text-sm font-bold text-white transition hover:bg-navy-700"
+              className="inline-flex items-center gap-1.5 rounded-md bg-navy-800 px-3.5 py-1.5 text-xs sm:text-sm font-bold text-white transition hover:bg-navy-700"
             >
               Sign In
             </Link>
