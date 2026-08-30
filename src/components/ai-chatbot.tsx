@@ -212,7 +212,7 @@ export function AiChatbot({ context }: Props) {
                 <p className="text-sm font-extrabold">Pragyan AI Tutor</p>
                 <p className="text-[11px] text-navy-100/90">
                   {offline
-                    ? "AI is offline (set GEMINI_API_KEY)"
+                    ? "AI is offline (set GROQ_API_KEY)"
                     : "Ask any NCERT question · Class 7 & 8"}
                 </p>
               </div>
