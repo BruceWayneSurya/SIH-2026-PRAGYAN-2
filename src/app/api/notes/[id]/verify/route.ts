@@ -1,4 +1,4 @@
-import { db } from "@/server/db";
+import { db, flushDb } from "@/server/db";
 import { notes } from "@/server/db/schema";
 import { eq } from "drizzle-orm";
 import { getActiveUser } from "@/server/auth/session";
@@ -32,5 +32,7 @@ export async function POST(
 
   if (!row)
     return Response.json({ error: "Note not found." }, { status: 404 });
+
+  flushDb();
   return Response.json({ ok: true, facultyVerified: verified });
 }

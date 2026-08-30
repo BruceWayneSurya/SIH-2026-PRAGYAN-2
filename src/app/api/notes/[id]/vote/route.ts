@@ -1,4 +1,4 @@
-import { db } from "@/server/db";
+import { db, flushDb } from "@/server/db";
 import { noteVotes, notes, xpEvents } from "@/server/db/schema";
 import { and, count, eq } from "drizzle-orm";
 import { getActiveUser } from "@/server/auth/session";
@@ -55,5 +55,6 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     reward = 50;
   }
 
+  flushDb();
   return Response.json({ ok: true, upvotes, voted, reward });
 }

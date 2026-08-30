@@ -94,26 +94,36 @@ async function createDbInstances(): Promise<DbInstances> {
       fs.writeFileSync(DB_PATH, Buffer.from(data));
     } catch (e) {
       console.error("[db] failed to persist database:", e);
-    } finally {
-      dirty = false;
-      flushTimer = null;
     }
   }
 
-  function markDirty() {
-    if (dirty) return;
-    dirty = true;
-    if (!flushTimer) flushTimer = setTimeout(saveNow, 50);
-  }
-
-  // Drizzle executes every statement through `prepare(sql)` + `stmt.run()`
-  // (see drizzle-orm/sql-js/session.js), so intercepting `prepare` is the
-  // reliable choke point for flagging mutations. `run`/`exec` are also wrapped
-  // to cover direct calls (migrations, raw SQL).
   const origPrepare = sqlite.prepare.bind(sqlite);
-  sqlite.prepare = function (this: SqlJsDatabase, sql: string) {
-    if (typeof sql === "string" && isWriteSql(sql)) markDirty();
-    return origPrepare(sql);
+  sqlite.prepare = function (this: SqlJsDatabase, sql: string, params?: unknown) {
+    const isWrite = typeof sql === "string" && isWriteSql(sql);
+    const stmt = origPrepare(sql, params as never);
+    if (!isWrite) return stmt;
+
+    const origStep = stmt.step.bind(stmt);
+    stmt.step = function () {
+      const r = origStep();
+      saveNow();
+      return r;
+    };
+
+    const origRunStmt = stmt.run.bind(stmt);
+    stmt.run = function (values?: unknown) {
+      origRunStmt(values as never);
+      saveNow();
+    };
+
+    const origGet = stmt.get.bind(stmt);
+    stmt.get = function (p?: unknown) {
+      const r = origGet(p as never);
+      saveNow();
+      return r;
+    };
+
+    return stmt;
   } as typeof sqlite.prepare;
 
   const origRun = sqlite.run.bind(sqlite);
@@ -122,17 +132,21 @@ async function createDbInstances(): Promise<DbInstances> {
     sqlOrValues?: string | unknown[] | Record<string, unknown>,
     params?: unknown[] | Record<string, unknown>,
   ): SqlJsDatabase {
-    if (typeof sqlOrValues === "string" && isWriteSql(sqlOrValues)) {
-      markDirty();
-      return origRun(sqlOrValues, params as never);
+    if (typeof sqlOrValues === "string") {
+      const res = origRun(sqlOrValues, params as never);
+      if (isWriteSql(sqlOrValues)) saveNow();
+      return res;
     }
-    return origRun(sqlOrValues as never, params as never);
+    const res = origRun(sqlOrValues as never, params as never);
+    saveNow();
+    return res;
   } as typeof sqlite.run;
 
   const origExec = sqlite.exec.bind(sqlite);
   sqlite.exec = function (this: SqlJsDatabase, sql: string, params?: unknown) {
-    if (isWriteSql(sql)) markDirty();
-    return origExec(sql, params as never);
+    const res = origExec(sql, params as never);
+    if (isWriteSql(sql)) saveNow();
+    return res;
   } as typeof sqlite.exec;
 
   // Flush on exit so no data is lost.

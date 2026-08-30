@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowBigUp,
@@ -24,6 +24,11 @@ type Props = {
 export function NotesSection({ chapterId, initial, isFaculty }: Props) {
   const router = useRouter();
   const [items, setItems] = useState<RankedNote[]>(initial);
+
+  useEffect(() => {
+    setItems(initial);
+  }, [initial]);
+
   const [voting, setVoting] = useState<number | null>(null);
   const [verifying, setVerifying] = useState<number | null>(null);
   const [reward, setReward] = useState<string | null>(null);
@@ -56,6 +61,7 @@ export function NotesSection({ chapterId, initial, isFaculty }: Props) {
           ),
         ),
       );
+      router.refresh();
       if (data.reward) {
         setReward("Your upvote pushed this note to 10+ — the author earned +50 XP!");
         setTimeout(() => setReward(null), 5000);
@@ -91,6 +97,7 @@ export function NotesSection({ chapterId, initial, isFaculty }: Props) {
           ),
         ),
       );
+      router.refresh();
     } finally {
       setVerifying(null);
     }
